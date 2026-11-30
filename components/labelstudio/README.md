@@ -39,7 +39,8 @@ To enable this service, add the following configuration to your `vars.yml` file 
 
 labelstudio_enabled: true
 
-labelstudio_hostname: labelstudio.example.com
+labelstudio_hostname: mash.example.com
+labelstudio_path_prefix: /labelstudio
 
 ########################################################################
 #                                                                      #
@@ -50,11 +51,11 @@ labelstudio_hostname: labelstudio.example.com
 
 ## Usage
 
-After running the command for installation, the Label Studio instance becomes available at the URL specified with `labelstudio_hostname`. With the configuration above, the service is hosted at `https://labelstudio.example.com`.
+After running the command for installation, the Label Studio instance becomes available at the URL specified with `labelstudio_hostname` and `labelstudio_path_prefix`. With the configuration above, the service is hosted at `https://mash.example.com/labelstudio`.
 
 To get started, open the URL with a web browser to register new accounts, log in with them, and start working.
 
-Keep in mind that every user will see every project. It may be more secure to disable user registration and use an admin user. Refer to [this section](https://github.com/mother-of-all-self-hosting/ansible-role-labelstudio/blob/main/docs/configuring-labelstudio.md#setting-administrators-account-details-optional) on the role's documentation for details.
+Keep in mind that every user will see every project. It may be more secure to disable user registration and use an admin user. Refer to [this section](https://github.com/mother-of-all-self-hosting/ansible-role-labelstudio/blob/main/docs/configuring-labelstudio.md#creating-the-administrator-account) on the role's documentation for details.
 
 ## Related services
 
