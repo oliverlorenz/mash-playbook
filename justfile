@@ -151,9 +151,12 @@ versions:
 install-all *extra_args: (run-tags "install-all,start" extra_args)
 
 # Runs installation tasks for a single service
+# Some roles' own task tags don't match their component name's word separator (e.g. a
+# `some_role` component whose role tags itself `install-some-role`), so pass both spellings --
+# harmless duplication when they already match, the only way to reach it when they don't.
 install-service service *extra_args:
     {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }} run \
-    --tags=install-{{ service }},start-group \
+    --tags=install-{{ service }},install-{{ replace(service, "_", "-") }},install-{{ replace(service, "-", "_") }},start-group \
     --extra-vars=group={{ service }} {{ extra_args }}
 
 # Lists all services supported by the playbook
@@ -166,9 +169,10 @@ list-services-own: (_optimize-files "--list-services")
 setup-all *extra_args: (run-tags "setup-all,start" extra_args)
 
 # Runs setup tasks for a single service
+# See install-service above for why both word-separator spellings are passed.
 setup-service service *extra_args:
     {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }} run \
-    --tags=setup-{{ service }},start-group \
+    --tags=setup-{{ service }},setup-{{ replace(service, "_", "-") }},setup-{{ replace(service, "-", "_") }},start-group \
     --extra-vars=group={{ service }} {{ extra_args }}
 
 # Runs the playbook with the given list of arguments
