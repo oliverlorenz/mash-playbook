@@ -84,6 +84,8 @@ on:
           - uptime_kuma
           - valkey
           - vaultwarden
+          - woodpecker_ci_agent
+          - woodpecker_ci_server
           # END GENERATED: services
       ref:
         description: mash-playbook ref (branch, tag, or commit) to deploy. Leave empty to deploy the ref this workflow is run from.
