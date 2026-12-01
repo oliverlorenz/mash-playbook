@@ -87,6 +87,8 @@ on:
           - uptime_kuma
           - valkey
           - vaultwarden
+          - woodpecker_ci_agent
+          - woodpecker_ci_server
           # END GENERATED: services
 
 permissions:
