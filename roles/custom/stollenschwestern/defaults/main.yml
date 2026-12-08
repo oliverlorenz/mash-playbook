@@ -53,6 +53,16 @@ stollenschwestern_container_additional_volumes: "{{ stollenschwestern_container_
 stollenschwestern_container_additional_volumes_auto: []
 stollenschwestern_container_additional_volumes_custom: []
 
+# Linux capabilities for the container. Default: drop everything, add back only
+# what the stock nginx image needs (bind :80, drop privileges for workers, fix
+# cache dir ownership). Without these the container exits immediately.
+stollenschwestern_container_capabilities:
+  - NET_BIND_SERVICE
+  - SETUID
+  - SETGID
+  - CHOWN
+  - DAC_OVERRIDE
+
 # A list of extra arguments to pass to the container (`docker run` command)
 stollenschwestern_container_extra_arguments: []
 

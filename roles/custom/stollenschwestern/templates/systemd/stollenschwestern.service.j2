@@ -26,6 +26,9 @@ ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} create \
       --name={{ stollenschwestern_identifier }} \
       --log-driver=none \
       --cap-drop=ALL \
+      {% for capability in stollenschwestern_container_capabilities %}
+      --cap-add={{ capability }} \
+      {% endfor %}
       --network={{ stollenschwestern_container_network }} \
       {% if stollenschwestern_container_http_host_bind_port %}
       -p {{ stollenschwestern_container_http_host_bind_port }}:{{ stollenschwestern_container_http_port }} \
