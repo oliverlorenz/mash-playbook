@@ -65,7 +65,17 @@ stollenschwestern_container_labels_traefik_docker_network: "{{ stollenschwestern
 stollenschwestern_container_labels_traefik_hostname: "{{ stollenschwestern_hostname }}"
 # The path prefix must either be `/` or not end with a slash (e.g. `/stollenschwestern`).
 stollenschwestern_container_labels_traefik_path_prefix: "{{ stollenschwestern_path_prefix }}"
-stollenschwestern_container_labels_traefik_rule: "Host(`{{ stollenschwestern_container_labels_traefik_hostname }}`)"
+
+# Extra hostnames the site should also answer on, besides `stollenschwestern_container_labels_traefik_hostname`
+# (e.g. a second domain for the product name). Traefik requests a certificate per hostname as needed.
+stollenschwestern_container_labels_traefik_additional_hostnames: []
+
+stollenschwestern_container_labels_traefik_rule: >-
+  {{
+    ([stollenschwestern_container_labels_traefik_hostname] + stollenschwestern_container_labels_traefik_additional_hostnames)
+    | map('regex_replace', '^(.*)$', 'Host(`\1`)')
+    | join(' || ')
+  }}
 stollenschwestern_container_labels_traefik_priority: 0
 stollenschwestern_container_labels_traefik_entrypoints: web-secure
 stollenschwestern_container_labels_traefik_tls: "{{ stollenschwestern_container_labels_traefik_entrypoints != 'web' }}"
