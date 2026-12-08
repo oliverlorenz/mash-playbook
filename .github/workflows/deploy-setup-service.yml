@@ -72,6 +72,7 @@ on:
           - playbook_runtime_messages
           - postgres
           - rssbridge
+          - stollenschwestern
           - systemd_docker_base
           - systemd_service_manager
           - tailscale
