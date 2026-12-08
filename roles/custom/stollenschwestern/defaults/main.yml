@@ -83,6 +83,12 @@ stollenschwestern_container_labels_traefik_rule: >-
     | join(' || ')
   }}
 stollenschwestern_container_labels_traefik_priority: 0
+
+# Permanently redirect (301) every `www.<domain>` hostname of the router to `https://<domain>`,
+# keeping path and query. Non-www requests pass through unchanged. The www hostnames still
+# have to be listed (e.g. in `stollenschwestern_container_labels_traefik_additional_hostnames`)
+# so the router matches them and the certificate covers them.
+stollenschwestern_container_labels_traefik_redirect_www_enabled: true
 stollenschwestern_container_labels_traefik_entrypoints: web-secure
 stollenschwestern_container_labels_traefik_tls: "{{ stollenschwestern_container_labels_traefik_entrypoints != 'web' }}"
 stollenschwestern_container_labels_traefik_tls_certResolver: default  # noqa var-naming

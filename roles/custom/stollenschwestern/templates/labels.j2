@@ -13,6 +13,13 @@ traefik.docker.network={{ stollenschwestern_container_labels_traefik_docker_netw
 
 {% set middlewares = [] %}
 
+{% if stollenschwestern_container_labels_traefik_redirect_www_enabled %}
+traefik.http.middlewares.{{ stollenschwestern_identifier }}-redirect-www.redirectregex.regex=^https?://www\.([^/]+)(.*)$
+traefik.http.middlewares.{{ stollenschwestern_identifier }}-redirect-www.redirectregex.replacement=https://${1}${2}
+traefik.http.middlewares.{{ stollenschwestern_identifier }}-redirect-www.redirectregex.permanent=true
+{% set middlewares = middlewares + [stollenschwestern_identifier + '-redirect-www'] %}
+{% endif %}
+
 {% if stollenschwestern_container_labels_traefik_additional_request_headers.keys() | length > 0 %}
 {% for name, value in stollenschwestern_container_labels_traefik_additional_request_headers.items() %}
 traefik.http.middlewares.{{ stollenschwestern_identifier }}-add-request-headers.headers.customrequestheaders.{{ name }}={{ value }}
