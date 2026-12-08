@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+# Custom role of this fork: roles/custom/stollenschwestern
+activation_prefix: stollenschwestern_
+description: Die Stollen Schwestern - static business-card website (custom)
+
+setup:
+  entry:
+    - role: custom/stollenschwestern
+
+inject:
+  systemd_service_manager:
+    services:
+      - name: "{{ stollenschwestern_identifier }}.service"
+        priority: 2000
+        restart_necessary: true
+        groups: [mash, stollenschwestern]
+        when: "{{ stollenschwestern_enabled }}"

@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Perform stollenschwestern installation tasks
+  when: stollenschwestern_enabled | bool
+  tags:
+    - setup-all
+    - setup-stollenschwestern
+    - install-all
+    - install-stollenschwestern
+  block:
+    - name: Validate stollenschwestern configuration
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - name: Install stollenschwestern
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform stollenschwestern uninstallation tasks
+  when: not stollenschwestern_enabled | bool
+  tags:
+    - setup-all
+    - setup-stollenschwestern
+  block:
+    - name: Uninstall stollenschwestern
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"
