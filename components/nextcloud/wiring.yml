@@ -13,6 +13,8 @@ nextcloud_identifier: "{{ mash_playbook_service_identifier_prefix }}nextcloud"
 
 nextcloud_base_path: "{{ mash_playbook_base_path }}/{{ mash_playbook_service_base_directory_name_prefix }}nextcloud"
 
+nextcloud_architecture: "{{ mash_playbook_architecture }}"
+
 nextcloud_uid: "{{ mash_playbook_uid }}"
 nextcloud_gid: "{{ mash_playbook_gid }}"
 

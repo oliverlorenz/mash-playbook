@@ -12,6 +12,8 @@ adguard_home_identifier: "{{ mash_playbook_service_identifier_prefix }}adguard-h
 
 adguard_home_base_path: "{{ mash_playbook_base_path }}/{{ mash_playbook_service_base_directory_name_prefix }}adguard-home"
 
+adguard_home_architecture: "{{ mash_playbook_architecture }}"
+
 adguard_home_uid: "{{ mash_playbook_uid }}"
 adguard_home_gid: "{{ mash_playbook_gid }}"
 
