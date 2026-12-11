@@ -1,0 +1,40 @@
+{#
+SPDX-FileCopyrightText: 2026 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+#}
+
+{% if habits_mcp_server_container_labels_traefik_enabled %}
+traefik.enable=true
+
+{% if habits_mcp_server_container_labels_traefik_docker_network %}
+traefik.docker.network={{ habits_mcp_server_container_labels_traefik_docker_network }}
+{% endif %}
+
+{% set middlewares = [] %}
+
+{% if habits_mcp_server_container_labels_traefik_additional_response_headers.keys() | length > 0 %}
+{% for name, value in habits_mcp_server_container_labels_traefik_additional_response_headers.items() %}
+traefik.http.middlewares.{{ habits_mcp_server_identifier }}-add-response-headers.headers.customresponseheaders.{{ name }}={{ value }}
+{% endfor %}
+{% set middlewares = middlewares + [habits_mcp_server_identifier + '-add-response-headers'] %}
+{% endif %}
+
+traefik.http.routers.{{ habits_mcp_server_identifier }}.rule={{ habits_mcp_server_container_labels_traefik_rule }}
+{% if habits_mcp_server_container_labels_traefik_priority | int > 0 %}
+traefik.http.routers.{{ habits_mcp_server_identifier }}.priority={{ habits_mcp_server_container_labels_traefik_priority }}
+{% endif %}
+traefik.http.routers.{{ habits_mcp_server_identifier }}.service={{ habits_mcp_server_identifier }}
+{% if middlewares | length > 0 %}
+traefik.http.routers.{{ habits_mcp_server_identifier }}.middlewares={{ middlewares | join(',') }}
+{% endif %}
+traefik.http.routers.{{ habits_mcp_server_identifier }}.entrypoints={{ habits_mcp_server_container_labels_traefik_entrypoints }}
+traefik.http.routers.{{ habits_mcp_server_identifier }}.tls={{ habits_mcp_server_container_labels_traefik_tls | to_json }}
+{% if habits_mcp_server_container_labels_traefik_tls %}
+traefik.http.routers.{{ habits_mcp_server_identifier }}.tls.certResolver={{ habits_mcp_server_container_labels_traefik_tls_certResolver }}
+{% endif %}
+
+traefik.http.services.{{ habits_mcp_server_identifier }}.loadbalancer.server.port={{ habits_mcp_server_container_http_port }}
+{% endif %}
+
+{{ habits_mcp_server_container_labels_additional_labels }}

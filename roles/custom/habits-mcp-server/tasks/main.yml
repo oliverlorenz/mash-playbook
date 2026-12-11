@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Perform habits-mcp-server installation tasks
+  when: habits_mcp_server_enabled | bool
+  tags:
+    - setup-all
+    - setup-habits-mcp-server
+    - install-all
+    - install-habits-mcp-server
+  block:
+    - name: Validate habits-mcp-server configuration
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - name: Install habits-mcp-server
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform habits-mcp-server uninstallation tasks
+  when: not habits_mcp_server_enabled | bool
+  tags:
+    - setup-all
+    - setup-habits-mcp-server
+  block:
+    - name: Uninstall habits-mcp-server
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"

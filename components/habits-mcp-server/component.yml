@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+# Custom role of this fork: roles/custom/habits-mcp-server
+activation_prefix: habits_mcp_server_
+description: Remote MCP server for end-to-end encrypted Improvemess Habits shares (custom)
+
+setup:
+  entry:
+    - role: custom/habits-mcp-server
+
+inject:
+  systemd_service_manager:
+    services:
+      - name: "{{ habits_mcp_server_identifier }}.service"
+        priority: 2000
+        restart_necessary: true
+        groups: [mash, habits-mcp-server]
+        when: "{{ habits_mcp_server_enabled }}"
