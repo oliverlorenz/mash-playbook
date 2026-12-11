@@ -1,13 +1,13 @@
 <!--
-SPDX-FileCopyrightText: 2018 - 2025 Slavi Pantaleev
 SPDX-FileCopyrightText: 2018 Aaron Raimist
-SPDX-FileCopyrightText: 2018 - 2024 MDAD project contributors
+SPDX-FileCopyrightText: 2018-2024 MDAD project contributors
+SPDX-FileCopyrightText: 2018-2025 Slavi Pantaleev
 SPDX-FileCopyrightText: 2019 Edgars Voroboks
 SPDX-FileCopyrightText: 2019 Michael Haak
 SPDX-FileCopyrightText: 2020 Kevin Lanni
-SPDX-FileCopyrightText: 2024 Nikita Chernyi
 SPDX-FileCopyrightText: 2024 Mitja Jež
-SPDX-FileCopyrightText: 2024 - 2025 Suguru Hirahara
+SPDX-FileCopyrightText: 2024 Nikita Chernyi
+SPDX-FileCopyrightText: 2024-2026 Suguru Hirahara
 
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
@@ -20,15 +20,13 @@ If you've configured your DNS records and the playbook, you can start the instal
 
 ## Update Ansible roles
 
-Before installing, update your playbook directory and the Ansible roles that this playbook uses and fetches from outside, by running `just update`.
+Before installing, update your playbook directory and the Ansible roles that this playbook uses and fetches from outside by running `just update`.
 
-If you only update the playbook directory (e.g. with `git pull`), the Ansible roles are installed and updated automatically when you run the playbook with `just`.
+If you only update the playbook directory (e.g. with `git pull`), the Ansible roles are installed and updated automatically when running the playbook with the [`just`](https://github.com/casey/just) tool. If the `just` tool is not available, you can run the `ansible-galaxy` tool directly: `git pull; rm -rf roles/galaxy; ansible-galaxy install -r requirements.yml -p roles/galaxy/ --force`
 
-If you don't have either `just` tool, you can run the `ansible-galaxy` tool directly: `rm -rf roles/galaxy; ansible-galaxy install -r requirements.yml -p roles/galaxy/ --force`
+For details about `just` commands, take a look at this page: [Running `just` commands](just.md).
 
-For details about `just` commands, take a look at: [Running `just` commands](just.md).
-
-**Note**: if you're not using the [`just`](https://github.com/casey/just) utility, you need to generate `setup.yml`, `requirements.yml` and `group_vars/mash_servers/` from the [`components/` directory](../components) yourself (again after each playbook update), by running `bin/ansible-python.sh bin/optimize.py --components-path=components --inventory-path=inventory --all-components --dst-requirements-yml-path=requirements.yml --dst-setup-yml-path=setup.yml --dst-group-vars-path=group_vars/mash_servers`. If you are using `just`, these files are created and maintained up-to-date automatically.
+**Note**: if `just` is not available, you need to generate necessary files after each playbook update by running this command: `bin/ansible-python.sh bin/optimize.py --components-path=components --inventory-path=inventory --all-components --dst-requirements-yml-path=requirements.yml --dst-setup-yml-path=setup.yml --dst-group-vars-path=group_vars/mash_servers`.
 
 ## Installing services
 
@@ -36,7 +34,7 @@ The Ansible playbook's tasks are tagged, so that certain parts of the Ansible pl
 
 The general command syntax is:
 
-- (**recommended**) when using `just`: `just run-tags COMMA_SEPARATED_TAGS_GO_HERE`
+- when using `just`: `just run-tags COMMA_SEPARATED_TAGS_GO_HERE`
 - when not using `just`: `ansible-playbook -i inventory/hosts setup.yml --tags=COMMA_SEPARATED_TAGS_GO_HERE`
 
 It is recommended to get yourself familiar with the [playbook tags](playbook-tags.md) before proceeding.
@@ -44,6 +42,8 @@ It is recommended to get yourself familiar with the [playbook tags](playbook-tag
 If you **don't** use SSH keys for authentication, but rather a regular password, you may need to add `--ask-pass` to the all Ansible (or `just`) commands.
 
 If you **do** use SSH keys for authentication, **and** use a non-root user to *become* root (sudo), you may need to add `-K` (`--ask-become-pass`) to all Ansible commands.
+
+💡 Instead of typing the sudo password on each run (`-K`) or storing it in plain text in the inventory hosts file, you can also pull it from the [pass](https://www.passwordstore.org/) password manager by adding `ansible_become_password='{{ lookup("community.general.passwordstore", "path/to/password") }}'` to your host line. See the [passwordstore lookup documentation](https://docs.ansible.com/ansible/latest/collections/community/general/passwordstore_lookup.html) for more details.
 
 There 2 ways to start the installation process — depending on whether you're [Installing a brand new server (without importing data)](#installing-a-brand-new-server-without-importing-data) or [Installing a server into which you'll import old data](#installing-a-server-into-which-youll-import-old-data).
 

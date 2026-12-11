@@ -13,6 +13,8 @@ listmonk_identifier: "{{ mash_playbook_service_identifier_prefix }}listmonk"
 
 listmonk_base_path: "{{ mash_playbook_base_path }}/{{ mash_playbook_service_base_directory_name_prefix }}listmonk"
 
+listmonk_architecture: "{{ mash_playbook_architecture }}"
+
 # Run as root
 listmonk_uid: "0"
 listmonk_gid: "0"

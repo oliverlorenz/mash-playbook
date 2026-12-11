@@ -13,6 +13,8 @@ pihole_identifier: "{{ mash_playbook_service_identifier_prefix }}pihole"
 
 pihole_base_path: "{{ mash_playbook_base_path }}/{{ mash_playbook_service_base_directory_name_prefix }}pihole"
 
+pihole_architecture: "{{ mash_playbook_architecture }}"
+
 pihole_uid: "{{ mash_playbook_uid }}"
 pihole_gid: "{{ mash_playbook_gid }}"
 

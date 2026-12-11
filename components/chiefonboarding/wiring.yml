@@ -12,6 +12,8 @@ chiefonboarding_identifier: "{{ mash_playbook_service_identifier_prefix }}chiefo
 
 chiefonboarding_base_path: "{{ mash_playbook_base_path }}/{{ mash_playbook_service_base_directory_name_prefix }}chiefonboarding"
 
+chiefonboarding_architecture: "{{ mash_playbook_architecture }}"
+
 # Run as root only
 chiefonboarding_uid: "0"
 chiefonboarding_gid: "0"

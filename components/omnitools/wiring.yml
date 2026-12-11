@@ -13,6 +13,8 @@ omnitools_identifier: "{{ mash_playbook_service_identifier_prefix }}omnitools"
 
 omnitools_base_path: "{{ mash_playbook_base_path }}/{{ mash_playbook_service_base_directory_name_prefix }}omnitools"
 
+omnitools_architecture: "{{ mash_playbook_architecture }}"
+
 omnitools_uid: "{{ mash_playbook_uid }}"
 omnitools_gid: "{{ mash_playbook_gid }}"
 
