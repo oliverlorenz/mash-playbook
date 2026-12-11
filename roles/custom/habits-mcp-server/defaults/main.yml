@@ -1,0 +1,116 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# Project source code URL: https://github.com/improvemess/habits-mcp-server
+
+habits_mcp_server_enabled: true
+
+habits_mcp_server_identifier: habits-mcp-server
+habits_mcp_server_base_path: "{{ mash_playbook_base_path }}/{{ habits_mcp_server_identifier }}"
+# Holds the encrypted per-user vault files (`<blobId>.vault`, ciphertext only). Back this up.
+habits_mcp_server_data_path: "{{ habits_mcp_server_base_path }}/data"
+
+habits_mcp_server_uid: ""
+habits_mcp_server_gid: ""
+
+habits_mcp_server_version: 1.5.0
+habits_mcp_server_container_image: "ghcr.io/improvemess/habits-mcp-server:{{ habits_mcp_server_version }}"
+habits_mcp_server_container_image_force_pull: "{{ habits_mcp_server_container_image.endswith(':latest') }}"
+
+# Pull the (public) image without registry credentials. Docker otherwise sends the host's
+# stored ghcr.io login (e.g. a token scoped to other packages), which ghcr rejects with
+# "denied" even for public images. Uses an empty Docker client config for the pull only.
+habits_mcp_server_container_image_pull_anonymously: true
+habits_mcp_server_container_image_pull_anonymous_config_path: "{{ habits_mcp_server_base_path }}/.docker-anonymous"
+
+# The hostname at which the server is served (e.g. `mcp.habits.example.com`).
+# The server must be served at the root of its own hostname: `PUBLIC_BASE_URL` is an origin only.
+habits_mcp_server_hostname: ""
+
+# The public origin of the server: the issuer of the OAuth tokens. Scheme and host only.
+habits_mcp_server_public_base_url: "{{ habits_mcp_server_container_labels_traefik_tls | ternary('https', 'http') }}://{{ habits_mcp_server_hostname }}"
+
+# Source of the keys that encrypt all tokens. Required. Keep it secret and stable
+# (changing it logs every user out; vault files are not affected).
+# Generate one with: openssl rand -base64 48
+habits_mcp_server_jwt_secret: ""
+
+# Comma-separated habits-server host names users may add (`*.example.com` allowed).
+# Empty = any public host.
+habits_mcp_server_allowed_share_hosts: ""
+
+# Express `trust proxy`: the container sits behind exactly one reverse proxy (Traefik).
+habits_mcp_server_trust_proxy: "1"
+
+# Limits and retention. Empty = the application's default (see the project's README).
+habits_mcp_server_max_shares_per_blob: ""
+habits_mcp_server_max_blob_bytes: ""
+habits_mcp_server_add_share_max_per_hour: ""
+habits_mcp_server_blob_retention_days: ""
+habits_mcp_server_cleanup_interval_hours: ""
+
+# Additional environment variables to pass to the container.
+habits_mcp_server_environment_variables_additional_variables: ""
+
+# Controls whether the container exposes its HTTP port (tcp/3000 in the container).
+#
+# Takes an "<ip>:<port>" or "<port>" value (e.g. "127.0.0.1:3000"), or empty string to not expose.
+habits_mcp_server_container_http_host_bind_port: ""
+
+# The base container network. It will be auto-created by this role if it doesn't exist already.
+habits_mcp_server_container_network: "{{ habits_mcp_server_identifier }}"
+
+# The port number in the container
+habits_mcp_server_container_http_port: 3000
+
+# A list of additional container networks that the container would be connected to.
+# The role does not create these networks, so make sure they already exist.
+habits_mcp_server_container_additional_networks: "{{ habits_mcp_server_container_additional_networks_auto + habits_mcp_server_container_additional_networks_custom }}"
+habits_mcp_server_container_additional_networks_auto: []
+habits_mcp_server_container_additional_networks_custom: []
+
+# A list of extra arguments to pass to the container (`docker run` command)
+habits_mcp_server_container_extra_arguments: []
+
+# habits_mcp_server_container_labels_traefik_enabled controls whether labels to assist a Traefik reverse-proxy will be attached to the container.
+# See `../templates/labels.j2` for details.
+habits_mcp_server_container_labels_traefik_enabled: true
+habits_mcp_server_container_labels_traefik_docker_network: "{{ habits_mcp_server_container_network }}"
+habits_mcp_server_container_labels_traefik_hostname: "{{ habits_mcp_server_hostname }}"
+habits_mcp_server_container_labels_traefik_rule: "Host(`{{ habits_mcp_server_container_labels_traefik_hostname }}`)"
+habits_mcp_server_container_labels_traefik_priority: 0
+habits_mcp_server_container_labels_traefik_entrypoints: web-secure
+habits_mcp_server_container_labels_traefik_tls: "{{ habits_mcp_server_container_labels_traefik_entrypoints != 'web' }}"
+habits_mcp_server_container_labels_traefik_tls_certResolver: default  # noqa var-naming
+
+# Controls which additional headers to attach to all HTTP responses.
+# The server sets its own security headers (helmet, incl. a nonce-based CSP on the invite page),
+# so only headers it does not set itself are added here. Do not add a Content-Security-Policy:
+# it would replace the server's own.
+habits_mcp_server_container_labels_traefik_additional_response_headers: "{{ habits_mcp_server_container_labels_traefik_additional_response_headers_auto | combine(habits_mcp_server_container_labels_traefik_additional_response_headers_custom) }}"
+habits_mcp_server_container_labels_traefik_additional_response_headers_auto: |
+  {{
+    {}
+    | combine ({'Permissions-Policy': habits_mcp_server_http_header_permissions_policy} if habits_mcp_server_http_header_permissions_policy else {})
+  }}
+habits_mcp_server_container_labels_traefik_additional_response_headers_custom: {}
+
+# Specifies the value of the `Permissions-Policy` header.
+habits_mcp_server_http_header_permissions_policy: "interest-cohort=()"
+
+# habits_mcp_server_container_labels_additional_labels contains a multiline string with additional labels to add to the container label file.
+habits_mcp_server_container_labels_additional_labels: ""
+
+# List of systemd services that the systemd service depends on
+habits_mcp_server_systemd_required_services_list: "{{ habits_mcp_server_systemd_required_services_list_default + habits_mcp_server_systemd_required_services_list_auto + habits_mcp_server_systemd_required_services_list_custom }}"
+habits_mcp_server_systemd_required_services_list_default: "{{ [devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [] }}"
+habits_mcp_server_systemd_required_services_list_auto: []
+habits_mcp_server_systemd_required_services_list_custom: []
+
+# List of systemd services that the systemd service wants
+habits_mcp_server_systemd_wanted_services_list: "{{ habits_mcp_server_systemd_wanted_services_list_default + habits_mcp_server_systemd_wanted_services_list_auto + habits_mcp_server_systemd_wanted_services_list_custom }}"
+habits_mcp_server_systemd_wanted_services_list_default: []
+habits_mcp_server_systemd_wanted_services_list_auto: []
+habits_mcp_server_systemd_wanted_services_list_custom: []

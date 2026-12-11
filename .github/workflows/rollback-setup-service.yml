@@ -58,6 +58,7 @@ on:
           - ffc-mesh-client
           - gotosocial
           - gowa
+          - habits-mcp-server
           - headplane
           - headscale
           - jellyfin
