@@ -15,7 +15,7 @@ habits_mcp_server_data_path: "{{ habits_mcp_server_base_path }}/data"
 habits_mcp_server_uid: ""
 habits_mcp_server_gid: ""
 
-habits_mcp_server_version: 3.0.0
+habits_mcp_server_version: 3.9.0
 habits_mcp_server_container_image: "ghcr.io/improvemess/habits-mcp-server:{{ habits_mcp_server_version }}"
 habits_mcp_server_container_image_force_pull: "{{ habits_mcp_server_container_image.endswith(':latest') }}"
 
