@@ -15,8 +15,8 @@ uhabits_server_data_path: "{{ uhabits_server_base_path }}/data"
 uhabits_server_uid: ""
 uhabits_server_gid: ""
 
-uhabits_server_version: 1.0.0
-uhabits_server_container_image: "ghcr.io/oliverlorenz/uhabits-server:{{ uhabits_server_version }}"
+uhabits_server_version: 2.0.0
+uhabits_server_container_image: "ghcr.io/improvemess/habits-server:{{ uhabits_server_version }}"
 uhabits_server_container_image_force_pull: "{{ uhabits_server_container_image.endswith(':latest') }}"
 
 # Pull the (public) image without registry credentials. Docker otherwise sends the host's
@@ -33,11 +33,10 @@ uhabits_server_hostname: ""
 # The server itself is mounted at the same path (`BASE_PATH`), so no prefix stripping is needed.
 uhabits_server_path_prefix: /
 
-# The public URL of the server, used for invite links.
+# The public URL of the server, used in links (friends links, landing page).
 uhabits_server_public_url: "{{ uhabits_server_container_labels_traefik_tls | ternary('https', 'http') }}://{{ uhabits_server_hostname }}{{ '' if uhabits_server_path_prefix == '/' else uhabits_server_path_prefix }}"
 
-# Retention periods in days (see https://github.com/oliverlorenz/uhabits-server#retention)
-uhabits_server_invite_ttl_days: 7
+# Retention periods in days (see https://github.com/improvemess/habits-server#retention)
 uhabits_server_tombstone_retention_days: 30
 uhabits_server_share_inactive_after_days: 90
 uhabits_server_share_delete_after_days: 365
@@ -52,8 +51,12 @@ uhabits_server_rate_limit_secrets: 20
 # Express `trust proxy`: the container sits behind exactly one reverse proxy (Traefik).
 uhabits_server_trust_proxy: "1"
 
-# Link on the invite landing page where friends get the app.
-uhabits_server_app_download_url: https://github.com/oliverlorenz/uhabits/releases
+# Link on the friends landing page where friends get the app.
+uhabits_server_app_download_url: https://github.com/improvemess/habits/releases
+
+# Android apps allowed to open this server's links directly (/.well-known/assetlinks.json):
+# comma-separated `<package>:<SHA-256 certificate fingerprint>`. Empty = not served.
+uhabits_server_android_app_links: ""
 
 # Additional environment variables to pass to the container.
 uhabits_server_environment_variables_additional_variables: ""
@@ -92,7 +95,7 @@ uhabits_server_container_labels_traefik_tls: "{{ uhabits_server_container_labels
 uhabits_server_container_labels_traefik_tls_certResolver: default  # noqa var-naming
 
 # Controls which additional headers to attach to all HTTP responses.
-# The server sets its own security headers (helmet, incl. a nonce-based CSP on the invite page),
+# The server sets its own security headers (helmet, incl. a nonce-based CSP on the landing page),
 # so only headers it does not set itself are added here. Do not add a Content-Security-Policy:
 # it would replace the server's own.
 uhabits_server_container_labels_traefik_additional_response_headers: "{{ uhabits_server_container_labels_traefik_additional_response_headers_auto | combine(uhabits_server_container_labels_traefik_additional_response_headers_custom) }}"

@@ -15,7 +15,7 @@ habits_mcp_server_data_path: "{{ habits_mcp_server_base_path }}/data"
 habits_mcp_server_uid: ""
 habits_mcp_server_gid: ""
 
-habits_mcp_server_version: 1.5.0
+habits_mcp_server_version: 3.0.0
 habits_mcp_server_container_image: "ghcr.io/improvemess/habits-mcp-server:{{ habits_mcp_server_version }}"
 habits_mcp_server_container_image_force_pull: "{{ habits_mcp_server_container_image.endswith(':latest') }}"
 
@@ -37,9 +37,12 @@ habits_mcp_server_public_base_url: "{{ habits_mcp_server_container_labels_traefi
 # Generate one with: openssl rand -base64 48
 habits_mcp_server_jwt_secret: ""
 
-# Comma-separated habits-server host names users may add (`*.example.com` allowed).
+# Comma-separated habits-server host names users may use (`*.example.com` allowed).
 # Empty = any public host.
 habits_mcp_server_allowed_share_hosts: ""
+
+# habits-server pre-filled on the /friend page. Empty = the application's default.
+habits_mcp_server_default_habits_server: ""
 
 # Express `trust proxy`: the container sits behind exactly one reverse proxy (Traefik).
 habits_mcp_server_trust_proxy: "1"
@@ -47,7 +50,6 @@ habits_mcp_server_trust_proxy: "1"
 # Limits and retention. Empty = the application's default (see the project's README).
 habits_mcp_server_max_shares_per_blob: ""
 habits_mcp_server_max_blob_bytes: ""
-habits_mcp_server_add_share_max_per_hour: ""
 habits_mcp_server_blob_retention_days: ""
 habits_mcp_server_cleanup_interval_hours: ""
 
