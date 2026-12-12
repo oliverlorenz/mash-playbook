@@ -15,7 +15,7 @@ uhabits_server_data_path: "{{ uhabits_server_base_path }}/data"
 uhabits_server_uid: ""
 uhabits_server_gid: ""
 
-uhabits_server_version: 2.3.0
+uhabits_server_version: 2.5.0
 uhabits_server_container_image: "ghcr.io/improvemess/habits-server:{{ uhabits_server_version }}"
 uhabits_server_container_image_force_pull: "{{ uhabits_server_container_image.endswith(':latest') }}"
 
