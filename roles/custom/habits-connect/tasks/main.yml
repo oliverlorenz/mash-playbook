@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Perform habits-connect installation tasks
+  when: habits_connect_enabled | bool
+  tags:
+    - setup-all
+    - setup-habits-connect
+    - install-all
+    - install-habits-connect
+  block:
+    - name: Validate habits-connect configuration
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - name: Install habits-connect
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform habits-connect uninstallation tasks
+  when: not habits_connect_enabled | bool
+  tags:
+    - setup-all
+    - setup-habits-connect
+  block:
+    - name: Uninstall habits-connect
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"

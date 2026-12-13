@@ -4,19 +4,19 @@
 
 ---
 
-# Custom role of this fork: roles/custom/habits-mcp-server
-activation_prefix: habits_mcp_server_
+# Custom role of this fork: roles/custom/habits-connect
+activation_prefix: habits_connect_
 description: Remote MCP server for end-to-end encrypted Improvemess Habits shares (custom)
 
 setup:
   entry:
-    - role: custom/habits-mcp-server
+    - role: custom/habits-connect
 
 inject:
   systemd_service_manager:
     services:
-      - name: "{{ habits_mcp_server_identifier }}.service"
+      - name: "{{ habits_connect_identifier }}.service"
         priority: 2000
         restart_necessary: true
-        groups: [mash, habits-mcp-server]
-        when: "{{ habits_mcp_server_enabled }}"
+        groups: [mash, habits-connect]
+        when: "{{ habits_connect_enabled }}"
