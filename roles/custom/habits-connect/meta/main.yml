@@ -1,7 +1,7 @@
 ---
 galaxy_info:
   author: Oliver Lorenz
-  role_name: habits_mcp_server
+  role_name: habits_connect
   namespace: oliverlorenz
   description: Remote MCP server for reading end-to-end encrypted Improvemess Habits shares
   platforms:
