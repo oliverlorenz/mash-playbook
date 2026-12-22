@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+- name: Fail if required scan-ftp settings are missing
+  ansible.builtin.fail:
+    msg: "`scan_ftp_password` must be set."
+  when: scan_ftp_password | string | length == 0

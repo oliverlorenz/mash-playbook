@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+galaxy_info:
+  author: Oliver Lorenz
+  description: Upload-only FTP inbox for network scanners (vsftpd)
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - all
+dependencies: []

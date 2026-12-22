@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+- name: Ensure vsftpd is installed
+  ansible.builtin.apt:
+    name:
+      - vsftpd
+      - libpam-pwdfile
+      - openssl
+    state: present
+    update_cache: true
+
+- name: Ensure scan directories exist
+  ansible.builtin.file:
+    path: "{{ scan_ftp_root_path }}/{{ item }}"
+    state: directory
+    owner: "{{ scan_ftp_owner }}"
+    group: "{{ scan_ftp_group }}"
+    mode: "0755"
+  loop: "{{ scan_ftp_directories }}"
+
+# Salted hash, derived from the password itself so that re-runs do not report a change.
+- name: Ensure scan-ftp user file is present
+  ansible.builtin.copy:
+    dest: /etc/vsftpd.scan.users
+    content: "{{ scan_ftp_username }}:{{ scan_ftp_password | password_hash('sha512', (scan_ftp_password | hash('sha256'))[:16]) }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart vsftpd
+
+- name: Ensure scan-ftp PAM service is present
+  ansible.builtin.copy:
+    dest: /etc/pam.d/vsftpd-scan
+    content: |
+      auth required pam_pwdfile.so pwdfile=/etc/vsftpd.scan.users
+      account required pam_permit.so
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart vsftpd
+
+- name: Ensure vsftpd is configured
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/vsftpd.conf.j2"
+    dest: /etc/vsftpd.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart vsftpd
+
+# The LAN address comes from DHCP and may not be there yet when vsftpd starts at boot.
+- name: Ensure vsftpd systemd override directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/vsftpd.service.d
+    state: directory
+    mode: "0755"
+
+- name: Ensure vsftpd waits for the network and restarts on failure
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/vsftpd.service.d/override.conf
+    content: |
+      [Unit]
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      Restart=on-failure
+      RestartSec=10
+    mode: "0644"
+  notify: Restart vsftpd
+
+- name: Ensure vsftpd is enabled and running
+  ansible.builtin.systemd_service:
+    name: vsftpd
+    state: started
+    enabled: true
+    daemon_reload: true

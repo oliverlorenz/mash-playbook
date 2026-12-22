@@ -1,0 +1,29 @@
+{#
+SPDX-FileCopyrightText: 2026 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-#}
+# Managed by the mash-playbook `custom/scan-ftp` role.
+listen=YES
+listen_ipv6=NO
+listen_address={{ scan_ftp_listen_address }}
+pasv_enable=YES
+pasv_min_port={{ scan_ftp_passive_port_min }}
+pasv_max_port={{ scan_ftp_passive_port_max }}
+
+anonymous_enable=NO
+local_enable=YES
+guest_enable=YES
+guest_username={{ scan_ftp_owner }}
+virtual_use_local_privs=YES
+pam_service_name=vsftpd-scan
+local_root={{ scan_ftp_root_path }}
+chroot_local_user=YES
+allow_writeable_chroot=YES
+
+# Upload only.
+write_enable=YES
+download_enable=NO
+cmds_denied=DELE,RMD,MKD,RNFR,RNTO,SITE
+local_umask=022
+xferlog_enable=YES

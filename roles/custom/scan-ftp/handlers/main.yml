@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+- name: Restart vsftpd
+  ansible.builtin.systemd_service:
+    name: vsftpd
+    state: restarted
+    daemon_reload: true

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+- name: Check whether scan-ftp was installed
+  ansible.builtin.stat:
+    path: /etc/pam.d/vsftpd-scan
+  register: scan_ftp_pam_stat
+
+- name: Remove scan-ftp
+  when: scan_ftp_pam_stat.stat.exists
+  block:
+    - name: Ensure vsftpd is removed
+      ansible.builtin.apt:
+        name: vsftpd
+        state: absent
+        purge: true
+
+    - name: Ensure scan-ftp files are removed
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/pam.d/vsftpd-scan
+        - /etc/vsftpd.scan.users
+        - /etc/systemd/system/vsftpd.service.d
