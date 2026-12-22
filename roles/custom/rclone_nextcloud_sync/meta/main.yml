@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  author: Oliver Lorenz
+  role_name: rclone_nextcloud_sync
+  namespace: oliverlorenz
+  description: Cron-driven rclone sync jobs between Nextcloud and local paths (paperless, music library), with flock locking and log rotation
+  platforms:
+    - name: Debian
+      versions:
+        - all
+    - name: Ubuntu
+      versions:
+        - all
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.1"

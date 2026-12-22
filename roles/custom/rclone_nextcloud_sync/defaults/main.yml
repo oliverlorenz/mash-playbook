@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# Manages host-crontab rclone jobs that pull/push data to/from Nextcloud, plus
+# log rotation for the log files those jobs append to.
+#
+# These jobs run on the host itself (not in a container) because rclone needs
+# direct access to paths like paperless_media_path and music_assistant_library_path,
+# and to this host's own `rclone.conf` (its remotes - "paperless-local",
+# "nextcloud.oliverlorenz.com", "nextcloud.oliverlorenz.com-jellyfin" - are
+# provisioned out-of-band, not by this playbook).
+#
+# Every job is wrapped in `flock -n`: without it, a run that takes longer than
+# its own schedule interval (e.g. because the target is unreachable, or the
+# disk is full and writes stall) never gets killed off - cron just keeps
+# piling up a new instance on top every tick. That's what caused the
+# 2026-10-04 incident on homeserver.oliverlorenz.com: the two paperless jobs
+# had no lock, the root disk filled up (from the *unrotated* rclone logs
+# below, which is why log rotation is bundled into this same role), paperless
+# sync runs stopped completing, and 142 stacked rclone processes drove load
+# average past 150.
+rclone_nextcloud_sync_enabled: false
+
+rclone_nextcloud_sync_rclone_binary_path: /usr/bin/rclone
+rclone_nextcloud_sync_flock_binary_path: /usr/bin/flock
+rclone_nextcloud_sync_lock_dir: /run/lock
+rclone_nextcloud_sync_log_dir: /var/log
+
+# logrotate policy for this role's own log files (`rclone-*.log` under
+# rclone_nextcloud_sync_log_dir). Size-triggered rather than purely daily,
+# since these jobs run every 1-15 minutes and can otherwise grow large well
+# within a single day.
+rclone_nextcloud_sync_logrotate_path: /etc/logrotate.d/rclone-nextcloud-sync
+rclone_nextcloud_sync_logrotate_rotate: 7
+rclone_nextcloud_sync_logrotate_maxsize: 200M
+
+# --- paperless <-> Nextcloud (every minute) ------------------------------
+#
+# Inbox: files put into Nextcloud's scan folders are moved into the consume directory.
+rclone_nextcloud_sync_paperless_scan_source: "nextcloud-scan:/scan"
+rclone_nextcloud_sync_paperless_scan_dest: "{{ paperless_consume_path }}"
+
+# Mirror: every document is published back, one folder per person. A script first builds a
+# tree of hard links (archive version if there is one, else the original), which is then
+# synced one-way. Nextcloud users get read-only shares of their folder.
+rclone_nextcloud_sync_paperless_mirror_dest: "nextcloud-scan:/paperless"
+rclone_nextcloud_sync_paperless_mirror_path: "{{ paperless_base_path }}/nextcloud-mirror"
+rclone_nextcloud_sync_paperless_mirror_script_path: /usr/local/bin/paperless-mirror-tree
+# Paperless users. Their documents end up in <name>/paperless/<rest of the storage path>.
+# The folders are kept even while empty, so that Nextcloud shares on them survive.
+rclone_nextcloud_sync_paperless_mirror_users: []
+# Other top-level folders of the storage paths: <folder name> -> <path below the mirror>.
+rclone_nextcloud_sync_paperless_mirror_extra_folders: {}
+
+# --- music library <-> Nextcloud (every 15 minutes, offset by 5) --------
+#
+# One job per library folder, staggered so they don't all hit Nextcloud in
+# the same minute. Each syncs into music_assistant_library_path (the same
+# tree Music Assistant and Navidrome read from) and re-chowns it afterwards,
+# since rclone runs as root here but the library needs to stay owned by the
+# mash service user/group.
+rclone_nextcloud_sync_music_jobs:
+  - job_name: music
+    minute: "0,15,30,45"
+    source: "nextcloud.oliverlorenz.com-jellyfin:/media/music"
+    dest: "{{ music_assistant_library_path }}/music"
+  - job_name: hoerspiele
+    minute: "5,20,35,50"
+    source: "nextcloud.oliverlorenz.com-jellyfin:/media/hoerspiele"
+    dest: "{{ music_assistant_library_path }}/hoerspiele"
+  - job_name: audiobooks
+    minute: "10,25,40,55"
+    source: "nextcloud.oliverlorenz.com-jellyfin:/media/audiobooks"
+    dest: "{{ music_assistant_library_path }}/audiobooks"

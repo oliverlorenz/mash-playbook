@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Perform rclone-nextcloud-sync installation tasks
+  when: rclone_nextcloud_sync_enabled | bool
+  tags:
+    - setup-all
+    - setup-rclone-nextcloud-sync
+    - install-all
+    - install-rclone-nextcloud-sync
+  block:
+    - name: Validate rclone-nextcloud-sync configuration
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - name: Install rclone-nextcloud-sync
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform rclone-nextcloud-sync uninstallation tasks
+  when: not rclone_nextcloud_sync_enabled | bool
+  tags:
+    - setup-all
+    - setup-rclone-nextcloud-sync
+  block:
+    - name: Uninstall rclone-nextcloud-sync
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Ensure paperless rclone cron jobs are absent
+  ansible.builtin.cron:
+    name: "{{ item }}"
+    user: root
+    state: absent
+  loop:
+    - rclone-nextcloud-sync-paperless-archive
+    - rclone-nextcloud-sync-paperless-scan
+
+- name: Ensure music library rclone cron jobs are absent
+  ansible.builtin.cron:
+    name: "rclone-nextcloud-sync-music-{{ item }}"
+    user: root
+    state: absent
+  loop:
+    - music
+    - hoerspiele
+    - audiobooks
+
+- name: Ensure logrotate policy for rclone-nextcloud-sync logs is absent
+  ansible.builtin.file:
+    path: "{{ rclone_nextcloud_sync_logrotate_path }}"
+    state: absent

@@ -75,6 +75,7 @@ on:
           - playbook_migration
           - playbook_runtime_messages
           - postgres
+          - rclone-nextcloud-sync
           - rssbridge
           - scan-ftp
           - stollenschwestern

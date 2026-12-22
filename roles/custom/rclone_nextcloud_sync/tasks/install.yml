@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# Each job name below is the "# Ansible: <name>" marker this role's cron
+# entries live under. A host that had these jobs set up by hand before this
+# role existed (as homeserver.oliverlorenz.com did until 2026-10-04) needs
+# its old, unmarked crontab lines removed once - `ansible.builtin.cron` can
+# only recognise and manage entries carrying its own marker, so it will add
+# these as new lines alongside any pre-existing unmanaged ones rather than
+# replacing them. See the role README's "Migration" section.
+
+- name: Ensure the paperless mirror script is present
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/paperless-mirror-tree.py.j2"
+    dest: "{{ rclone_nextcloud_sync_paperless_mirror_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+# Keeps the name of the former "archive only" job, so that it gets replaced.
+- name: Ensure paperless -> Nextcloud mirror cron job is present
+  ansible.builtin.cron:
+    name: rclone-nextcloud-sync-paperless-archive
+    user: root
+    minute: "*"
+    job: >-
+      {{ rclone_nextcloud_sync_flock_binary_path }} -n
+      {{ rclone_nextcloud_sync_lock_dir }}/rclone-paperless-nextcloud.lock
+      sh -c '{{ rclone_nextcloud_sync_paperless_mirror_script_path }}
+      && {{ rclone_nextcloud_sync_rclone_binary_path }} sync
+      {{ rclone_nextcloud_sync_paperless_mirror_path }}
+      {{ rclone_nextcloud_sync_paperless_mirror_dest }}
+      --create-empty-src-dirs'
+      >> {{ rclone_nextcloud_sync_log_dir }}/rclone-paperless-nextcloud.log 2>&1
+
+- name: Ensure Nextcloud scan -> paperless consume cron job is present
+  ansible.builtin.cron:
+    name: rclone-nextcloud-sync-paperless-scan
+    user: root
+    minute: "*"
+    job: >-
+      {{ rclone_nextcloud_sync_flock_binary_path }} -n
+      {{ rclone_nextcloud_sync_lock_dir }}/rclone-paperless-scan.lock
+      {{ rclone_nextcloud_sync_rclone_binary_path }} move
+      {{ rclone_nextcloud_sync_paperless_scan_source }}
+      {{ rclone_nextcloud_sync_paperless_scan_dest }}
+      >> {{ rclone_nextcloud_sync_log_dir }}/rclone-paperless-scan.log
+      && /usr/bin/chown -R
+      {{ mash_playbook_user_name }}:{{ mash_playbook_group_name }}
+      {{ rclone_nextcloud_sync_paperless_scan_dest }}
+
+- name: Ensure music library <-> Nextcloud sync cron jobs are present
+  ansible.builtin.cron:
+    name: "rclone-nextcloud-sync-music-{{ item.job_name }}"
+    user: root
+    minute: "{{ item.minute }}"
+    job: >-
+      {{ rclone_nextcloud_sync_flock_binary_path }} -n
+      {{ rclone_nextcloud_sync_lock_dir }}/rclone-music-{{ item.job_name }}.lock
+      {{ rclone_nextcloud_sync_rclone_binary_path }} sync
+      {{ item.source }} {{ item.dest }}
+      --create-empty-src-dirs
+      --log-file {{ rclone_nextcloud_sync_log_dir }}/rclone-music-{{ item.job_name }}.log
+      && /usr/bin/chown -R
+      {{ mash_playbook_user_name }}:{{ mash_playbook_group_name }} {{ item.dest }}
+  loop: "{{ rclone_nextcloud_sync_music_jobs }}"
+  loop_control:
+    label: "{{ item.job_name }}"
+
+- name: Ensure logrotate policy for rclone-nextcloud-sync logs is present
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/rclone-nextcloud-sync.logrotate.j2"
+    dest: "{{ rclone_nextcloud_sync_logrotate_path }}"
+    owner: root
+    group: root
+    mode: "0644"
