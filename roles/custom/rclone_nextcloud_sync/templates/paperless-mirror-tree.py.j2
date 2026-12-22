@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+{#
+SPDX-FileCopyrightText: 2026 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-#}
+# Managed by the mash-playbook `custom/rclone_nextcloud_sync` role.
+"""Build a hard-link tree of all paperless documents, one folder per person.
+
+The database is authoritative: it says which file belongs to a document and whether there is
+an archive version, and it leaves out documents in the trash. Any failure exits non-zero
+before the tree is touched, so that the following `rclone sync` does not run.
+"""
+import json
+import os
+import subprocess
+import sys
+
+MEDIA = {{ (paperless_media_path + '/documents') | to_json }}
+MIRROR = {{ rclone_nextcloud_sync_paperless_mirror_path | to_json }}
+USERS = json.loads({{ rclone_nextcloud_sync_paperless_mirror_users | to_json | to_json }})
+EXTRA = json.loads({{ rclone_nextcloud_sync_paperless_mirror_extra_folders | to_json | to_json }})
+QUERY = (
+    "select json_build_array(filename, archive_filename) from documents_document "
+    "where deleted_at is null and filename is not null"
+)
+
+
+def documents():
+    out = subprocess.run(
+        ["docker", "exec", {{ postgres_identifier | to_json }}, "sh", "-c",
+         'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" -At -c "$2"',
+         "sh", {{ paperless_database_name | to_json }}, QUERY],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return [json.loads(line) for line in out.splitlines() if line]
+
+
+def target(relative):
+    top, _, rest = relative.partition("/")
+    if top in EXTRA:
+        return os.path.join(EXTRA[top], rest)
+    if top in USERS:
+        return os.path.join(top, "paperless", rest)
+    return None
+
+
+def main():
+    rows = documents()
+    if not rows:
+        sys.exit("no documents returned, leaving the mirror untouched")
+
+    wanted = {}
+    for original, archive in rows:
+        kind, relative = ("archive", archive) if archive else ("originals", original)
+        destination = target(relative)
+        source = os.path.join(MEDIA, kind, relative)
+        if destination and os.path.isfile(source):
+            wanted[os.path.join(MIRROR, destination)] = source
+
+    folders = {os.path.join(MIRROR, user, "paperless") for user in USERS}
+    folders |= {os.path.join(MIRROR, folder) for folder in EXTRA.values()}
+    folders |= {os.path.dirname(path) for path in wanted}
+    for folder in folders:
+        os.makedirs(folder, exist_ok=True)
+
+    for root, _, files in os.walk(MIRROR, topdown=False):
+        for name in files:
+            path = os.path.join(root, name)
+            if path not in wanted or not os.path.samefile(path, wanted[path]):
+                os.remove(path)
+        if root != MIRROR and root not in folders and not os.listdir(root):
+            os.rmdir(root)
+
+    for path, source in wanted.items():
+        if not os.path.exists(path):
+            os.link(source, path)
+
+
+if __name__ == "__main__":
+    main()

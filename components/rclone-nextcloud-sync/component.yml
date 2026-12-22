@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+# Custom role of this fork: roles/custom/rclone_nextcloud_sync
+activation_prefix: rclone_nextcloud_sync_
+description: Host cron jobs syncing Paperless and the music library with Nextcloud via rclone (custom)
+
+setup:
+  entry:
+    - role: custom/rclone_nextcloud_sync

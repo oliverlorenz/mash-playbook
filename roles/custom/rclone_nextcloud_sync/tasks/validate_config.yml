@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Fail if this host's OS is not supported by the rclone-nextcloud-sync role
+  ansible.builtin.fail:
+    msg: >-
+      The rclone-nextcloud-sync role only supports Debian/Ubuntu (cron package
+      assumed present). This host's OS family is `{{ ansible_facts['os_family'] }}`.
+  when: ansible_facts['os_family'] != 'Debian'
+
+- name: Fail if rclone_nextcloud_sync_music_jobs entries are missing required keys
+  ansible.builtin.fail:
+    msg: >-
+      Each entry in `rclone_nextcloud_sync_music_jobs` must define job_name,
+      minute, source and dest. Got: {{ item }}
+  loop: "{{ rclone_nextcloud_sync_music_jobs }}"
+  when: >-
+    item.job_name is not defined or item.minute is not defined or
+    item.source is not defined or item.dest is not defined

@@ -1,0 +1,20 @@
+{#
+SPDX-FileCopyrightText: 2026 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-#}
+# Managed by the mash-playbook `custom/rclone_nextcloud_sync` role.
+#
+# Size-triggered: these jobs run every 1-15 minutes via cron (not systemd
+# timers), each appending with `--log-file`/`>>`, so a "daily" rotation alone
+# isn't enough to keep them bounded within a single day. Unrotated, these
+# logs filling the root disk is what caused the 2026-10-04 incident.
+{{ rclone_nextcloud_sync_log_dir }}/rclone-paperless-*.log {{ rclone_nextcloud_sync_log_dir }}/rclone-music-*.log {
+    daily
+    rotate {{ rclone_nextcloud_sync_logrotate_rotate }}
+    compress
+    missingok
+    notifempty
+    maxsize {{ rclone_nextcloud_sync_logrotate_maxsize }}
+    copytruncate
+}
