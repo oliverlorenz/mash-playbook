@@ -282,7 +282,7 @@ traefik_config_entrypoint_web_transport_respondingTimeouts_idleTimeout: 1800s
 
 On Immich you can set up a mailer for functions such as notifications. If you enable the [exim-relay](../exim_relay/README.md) service in your inventory configuration, the playbook will automatically configure it as a mailer for the service.
 
-To actually enable email-notifications (and make them go through exim-relay), you will need to [adjust notification settings](#adjusting-notification-settings) from Immich's Administration UI after Immich is installed.
+To enable email notifications and send them through `exim-relay`, [adjust Immich's notification settings](#adjusting-notification-settings) after installation or [set them in inventory](#other-configuration).
 
 >[!WARNING]
 > Without setting an authentication method such as DKIM, SPF, and DMARC for your hostname, emails are most likely to be quarantined as spam at recipient's mail servers. The worst scenario is that your server's IP address or hostname will be included in the spam list such as the one managed by [Spamhaus](https://www.spamhaus.org/), depending on the reputation. As the exim-relay service supports DKIM signing, refer to [the role's documentation](https://github.com/mother-of-all-self-hosting/ansible-role-exim-relay/blob/main/docs/configuring-exim-relay.md#enable-dkim-support-optional) for details about how to set it up.
@@ -356,7 +356,7 @@ immich_machine_learning_enabled: false
 ```
 
 > [!WARNING]
-> Disabling the Machine Learning component this way (via Ansible) will prevent it from being installed. However, Immich's `server` component will still auto-configure itself with Machine Learning enabled and will try to reach a Machine Learning component that isn't there. You may wish to disable Machine Learning from Immich's Administration settings after installation. See the [Machine Learning settings](#adjusting-machine-learning-settings) section below for more details.
+> Disabling the Machine Learning component this way (via Ansible) will prevent it from being installed. However, Immich's `server` component enables Machine Learning by default and will try to reach the component. To disable Machine Learning in Immich itself, use the [Administration settings](#adjusting-machine-learning-settings) or [set it in inventory](#other-configuration).
 
 ##### Enabling Hardware Acceleration for Machine Learning
 
@@ -376,9 +376,6 @@ immich_machine_learning_hardware_acceleration: openvino
 ```
 
 💡 For Intel-based CPUs with an integrated GPU, set this to `openvino`.
-
-> [!WARNING]
-> Hardware-acceleration-enabled machine-learning images appear to be missing for some platforms (like `rocm`), so you may not have much luck with this setting. See: [Missing hardware-accelerated container image tags for machine-learning for some platforms #24533](https://github.com/immich-app/immich/issues/24533).
 
 💡 Defaults are generally fine, but you may also wish to tweak [Machine Learning settings](#adjusting-machine-learning-settings) after installation.
 
@@ -402,7 +399,7 @@ immich_server_transcoding_hardware_acceleration: quicksync
 💡 For Intel-based CPUs with an integrated GPU, set this to `quicksync`.
 
 > [!WARNING]
-> Enabling hardware acceleration for transcoding here (in the Ansible configuration) is not enough to make Immich actually use it. After Immich installation, make sure to enable hardware acceleration for transcoding from the [Adjusting Video Transcoding settings](#adjusting-video-transcoding-settings) section.
+> This preset configures the container for hardware acceleration. Set the matching Acceleration API in [Immich's Video Transcoding settings](#adjusting-video-transcoding-settings) after installation or [set it in inventory](#other-configuration).
 
 ##### URL
 
@@ -426,7 +423,11 @@ immich_server_environment_variable_immich_allow_setup: false
 
 ##### Other configuration
 
-Unfortunately, most of Immich's configuration cannot be managed via Ansible and needs to be done from the UI, after it's installed. After running the command for installation, check the [Usage](#usage) section below for some recommendations for things you may wish to change.
+By default, configure Immich's system settings in the [Administration UI](#administration-settings) after installation.
+
+With Immich v4, you can also manage individual system settings in your inventory. In the Immich host's `vars.yml`, add `IMMICH_CONFIG_*` entries to the role's `immich_server_environment_variables_additional_variables` as a multiline string with one `NAME=value` entry per line. See [Immich's system configuration documentation](https://docs.immich.app/install/environment-variables/#system-config) for variable names and value formats.
+
+Each environment variable takes precedence over the saved UI value for that setting and locks the field in the UI. Other fields remain editable in the UI unless the optional configuration file sets them.
 
 ## Installation
 
@@ -452,12 +453,7 @@ We recommend enabling the [Storage Templating](https://immich.app/docs/administr
 
 ### Administration settings
 
-After you've installed Immich, **we recommend doing some settings**.
-
-> [!WARNING]
-> Even if you have enabled hardware acceleration or email-integration (via exim-relay) in your Ansible configuration, you **must** do settings from the Immich UI (after installation), or these features won't work.
-
-Go to the **Administration** page (a homepage URL of `/admin/users`) and follow the guides below.
+After installing Immich, go to the **Administration** page (`/admin/users`) and follow the guides below. If you [manage system settings in inventory](#other-configuration), use the UI for any remaining settings you want to configure there.
 
 #### Change the Storage label for your first user (admin)
 
@@ -473,35 +469,31 @@ On the **Administration settings** / **Users** page (a URL of `/admin/users`):
 
 💡 If you had already uploaded some photos before doing this change, you will need to re-run the **Storage Template Migration** job from the **Jobs** menu to apply the new storage label to your existing photos.
 
-#### Disabling database dumps
+#### Database dumps
 
-By default, Immich configures nightly (at 2am) [automatic database dumps](https://immich.app/docs/administration/backup-and-restore/#automatic-database-dumps).
+By default, Immich creates nightly (at 2am) [automatic database backups](https://docs.immich.app/administration/backup-and-restore/#automatic-database-backups) in the `backups` directory of its data path. You can adjust or disable them in the **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Database Dump Settings**.
 
-**We recommend disabling this**, because:
+These contain only the database (not your photos and videos) and are stored on the same server, so we still recommend that you **build your own comprehensive backup strategy**.
 
-- MASH passes non-superuser Postgres database credentials to Immich, so **the backup process fails anyway**
+💡 When building scripts for backing up your server, you can use the `/mash/immich-postgres/bin/dump-all <path-to-output-directory>` script to dump the [Postgres](../postgres/README.md) database. Invoking it will place a `latest-dump.sql.zst` file in the specified directory.
 
-  The [Without superuser permission](https://immich.app/docs/administration/postgres-standalone#without-superuser-permission) section of the [Pre-existing Postgres](https://immich.app/docs/administration/postgres-standalone) documentation for Immich says:
+[Restoring](https://docs.immich.app/administration/backup-and-restore/#restore-from-settings) one of Immich's own backups (not a `dump-all` dump) from its UI requires superuser permission, which MASH doesn't grant to Immich's database user. Only restore backups you trust. Grant the permission before restoring:
 
-  > Currently, automated backups require superuser permission due to the usage of `pg_dumpall`.
+```sh
+/mash/immich-postgres/bin/cli-non-interactive -c 'ALTER ROLE immich SUPERUSER;'
+```
 
-  This is correct. Immich's attempts to create a database dump result in the following error log messages:
+Revoke it afterwards, even if the restore fails or you cancel it:
 
-  ```txt
-  ERROR [Microservices:Backup failed with code 1] Database Backup Failure
-  ERROR [Microservices:BackupService] Gzip exited with code 0 but pgdump exited with 1
-  ERROR [Microservices:{}] Unable to run job handler (DatabaseBackup): Backup failed with code 1
-  ```
+```sh
+/mash/immich-postgres/bin/cli-non-interactive -c 'ALTER ROLE immich NOSUPERUSER;'
+```
 
-  To disable database dumps, go to the **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Database Dump Settings** and **disable** the **Enable database dumps** option.
-
-- we recommend that you **build your own comprehensive backup strategy**
-
-  💡 When building scripts for backing up your server, you can use the `/mash/immich-postgres/bin/dump-all <path-to-output-directory>` script to dump the [Postgres](../postgres/README.md) database. Invoking it will place a `latest-dump.sql.zst` file in the specified directory.
+If Immich stays in maintenance mode after a failed restore, use the **End maintenance mode** button.
 
 #### Adjusting Machine Learning settings
 
-Machine Learning is configured from the **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Machine Learning Settings**.
+In the UI, go to **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Machine Learning Settings**.
 
 Regardless of whether you've [disabled the Machine Learning component](#disabling-the-machine-learning-component) (via Ansible), Immich auto-enables it by default and tries to do machine learning. By default, the Machine Learning URL is configured as `http://immich-machine-learning:3003`.
 
@@ -511,7 +503,7 @@ You may host the Machine Learning component on a different (more powerful or bet
 
 #### Adjusting Video Transcoding settings
 
-Video Transcoding is configured from the **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Video Transcoding Settings**.
+In the UI, go to **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Video Transcoding Settings**.
 
 You probably wish to adjust a few different things here.
 
@@ -551,7 +543,7 @@ If you have enabled the [exim-relay](../exim_relay/README.md) service for the sa
 
 However, **Immich doesn't enable email notifications and won't use exim-relay by default**.
 
-You need to go to **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Notification Settings** / **Email** and then adjust these settings:
+In the UI, go to **Administration** settings / **Settings** (a URL of `/admin/system-settings`) / **Notification Settings** / **Email** and adjust these settings:
 
 - **Enable email notifications** = enabled
 
