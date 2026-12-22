@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+- name: Perform scan-ftp installation tasks
+  when: scan_ftp_enabled | bool
+  tags:
+    - setup-all
+    - setup-scan-ftp
+    - install-all
+    - install-scan-ftp
+  block:
+    - ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform scan-ftp uninstallation tasks
+  when: not scan_ftp_enabled | bool
+  tags:
+    - setup-all
+    - setup-scan-ftp
+  block:
+    - ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"

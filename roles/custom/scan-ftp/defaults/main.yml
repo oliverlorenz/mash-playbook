@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+# FTP inbox for network scanners which cannot speak anything newer (Brother MFC-L2750DW).
+# Plain FTP: only meant for a trusted LAN, hence bound to a single LAN address.
+scan_ftp_enabled: false
+
+scan_ftp_listen_address: "{{ ansible_facts['default_ipv4']['address'] }}"
+scan_ftp_passive_port_min: 40100
+scan_ftp_passive_port_max: 40110
+
+# Virtual user (no system account). Uploads are written as `scan_ftp_owner`.
+scan_ftp_username: scanner
+scan_ftp_password: ""
+scan_ftp_owner: "{{ mash_playbook_user_name }}"
+scan_ftp_group: "{{ mash_playbook_group_name }}"
+
+# Upload root and the directories below it which the scanner profiles point to.
+scan_ftp_root_path: "{{ paperless_consume_path }}"
+scan_ftp_directories: []

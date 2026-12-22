@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+# Custom role of this fork: roles/custom/scan-ftp
+activation_prefix: scan_ftp_
+description: FTP inbox for network scanners, writing into the Paperless consume directory (custom)
+
+setup:
+  entry:
+    - role: custom/scan-ftp
