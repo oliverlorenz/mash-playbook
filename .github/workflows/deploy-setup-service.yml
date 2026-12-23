@@ -41,6 +41,7 @@ on:
         options:
           # BEGIN GENERATED: services
           - app-dooropener
+          - audiobookshelf
           - auxiliary
           - bentopdf
           - cleanup
