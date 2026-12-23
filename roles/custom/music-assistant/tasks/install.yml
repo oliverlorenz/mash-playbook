@@ -48,3 +48,7 @@
     src: "{{ role_path }}/templates/systemd/music-assistant.service.j2"
     dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ music_assistant_identifier }}.service"
     mode: "0644"
+
+- name: Ensure music-assistant community catalog is enabled
+  when: music_assistant_community_catalog_enabled | bool
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/community_catalog.yml"

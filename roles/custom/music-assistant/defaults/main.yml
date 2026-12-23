@@ -20,8 +20,18 @@ music_assistant_data_path: "{{ music_assistant_base_path }}/data"
 music_assistant_library_path: ""
 music_assistant_library_container_path: /music
 
-music_assistant_container_image: "ghcr.io/music-assistant/server:latest"
+# renovate: datasource=docker depName=ghcr.io/music-assistant/server versioning=semver
+music_assistant_version: 2.11.1
+
+music_assistant_container_image: "ghcr.io/music-assistant/server:{{ music_assistant_version }}"
 music_assistant_container_image_force_pull: true
+
+# Enables the community catalog (the "Marketplace" page, Music Assistant >= 2.11),
+# which offers providers that are maintained by their authors, not by the Music
+# Assistant team. Has no effect on a fresh installation until Music Assistant has
+# been started once and written its `settings.json`; re-run the playbook then.
+# Setting this to `false` leaves whatever is configured in the UI untouched.
+music_assistant_community_catalog_enabled: false
 
 # Additional environment variables to pass to the container.
 music_assistant_environment_variables_additional_variables: ""
