@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# The switch is a hidden server setting without an environment variable or CLI
+# flag, so it has to be set in `settings.json`. The server rewrites that file
+# while running, which is why it is stopped for the change.
+
+- name: Check for the music-assistant settings file
+  ansible.builtin.stat:
+    path: "{{ music_assistant_data_path }}/settings.json"
+  register: music_assistant_settings_stat
+
+- name: Ensure the community catalog is switched on in the music-assistant settings
+  when: music_assistant_settings_stat.stat.exists
+  block:
+    - name: Read the music-assistant settings
+      ansible.builtin.slurp:
+        src: "{{ music_assistant_data_path }}/settings.json"
+      register: music_assistant_settings_slurp
+      no_log: true
+
+    # A fact, because a condition on a block is evaluated anew for each of its tasks
+    - name: Determine whether the community catalog is switched on already
+      ansible.builtin.set_fact:
+        music_assistant_community_catalog_active: "{{ (((music_assistant_settings_slurp.content | b64decode | from_json).core | default({})).community_catalog | default({})).get('values', {}).get('community_catalog_enabled', false) }}"
+
+    - name: Change the music-assistant settings
+      when: not music_assistant_community_catalog_active | bool
+      block:
+        - name: Gather service facts
+          ansible.builtin.service_facts:
+
+        - name: Stop music-assistant
+          ansible.builtin.systemd_service:
+            name: "{{ music_assistant_identifier }}.service"
+            state: stopped
+          when: (ansible_facts.services[music_assistant_identifier + '.service'] | default({})).state | default('') == 'running'
+          register: music_assistant_stop_result
+
+        # Read again: the server may have saved while shutting down
+        - name: Read the music-assistant settings again
+          ansible.builtin.slurp:
+            src: "{{ music_assistant_data_path }}/settings.json"
+          register: music_assistant_settings_slurp_stopped
+          no_log: true
+
+        - name: Write the music-assistant settings
+          ansible.builtin.copy:
+            content: "{{ music_assistant_settings_slurp_stopped.content | b64decode | from_json | combine({'core': {'community_catalog': {'domain': 'community_catalog', 'values': {'community_catalog_enabled': true}}}}, recursive=true) | to_nice_json(indent=2, ensure_ascii=False) }}"
+            dest: "{{ music_assistant_data_path }}/settings.json"
+            mode: "{{ music_assistant_settings_stat.stat.mode }}"
+            backup: true
+          no_log: true
+
+      always:
+        - name: Start music-assistant again
+          ansible.builtin.systemd_service:
+            name: "{{ music_assistant_identifier }}.service"
+            state: started
+          when: music_assistant_stop_result is defined and music_assistant_stop_result is changed
