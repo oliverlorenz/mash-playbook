@@ -14,7 +14,7 @@ downloads them with `rclone` (one way), and the container imports them.
 ```yaml
 activitywatch_enabled: true
 activitywatch_api_key: "…"   # secrets.yml, e.g. `openssl rand -hex 32`
-activitywatch_rclone_source: "REMOTE:/documents/ActivityWatchSync"
+activitywatch_rclone_source: "activitywatch:"   # own remote, e.g. a read-only public share of the folder
 activitywatch_cors_origins:
   - "https://activitywatch.{{ base_domain }}"
   - "http://activitywatch.service.{{ base_domain }}"
