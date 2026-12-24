@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+# The role enables itself by default. It stays disabled, unless enabled in your inventory.
+activitywatch_enabled: false
+
+activitywatch_identifier: "{{ mash_playbook_service_identifier_prefix }}activitywatch"
+activitywatch_base_path: "{{ mash_playbook_base_path }}/{{ mash_playbook_service_base_directory_name_prefix }}activitywatch"
+
+activitywatch_uid: "{{ mash_playbook_uid }}"
+activitywatch_gid: "{{ mash_playbook_gid }}"
+
+activitywatch_systemd_required_services_list_auto: |
+  {{
+    ([devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [])
+  }}

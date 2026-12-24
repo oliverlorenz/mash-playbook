@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Ensure activitywatch paths exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+    owner: "{{ activitywatch_uid }}"
+    group: "{{ activitywatch_gid }}"
+  with_items:
+    - "{{ activitywatch_base_path }}"
+    - "{{ activitywatch_data_path }}"
+    - "{{ activitywatch_sync_path }}"
+    - "{{ activitywatch_base_path }}/image"
+
+- name: Ensure activitywatch image sources are present
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/image/{{ item }}"
+    dest: "{{ activitywatch_base_path }}/image/{{ item }}"
+    mode: "0644"
+  with_items:
+    - Dockerfile
+    - entrypoint.sh
+  register: activitywatch_image_sources
+
+- name: Check whether the activitywatch image exists
+  ansible.builtin.command:
+    cmd: "{{ devture_systemd_docker_base_host_command_docker }} image inspect {{ activitywatch_container_image }}"
+  register: activitywatch_image_inspect
+  changed_when: false
+  failed_when: false
+
+- name: Ensure activitywatch image is built
+  ansible.builtin.command:
+    cmd: >-
+      {{ devture_systemd_docker_base_host_command_docker }} build
+      --build-arg RELEASE_URL={{ activitywatch_release_url }}
+      --build-arg RELEASE_SHA256={{ activitywatch_release_sha256 }}
+      -t {{ activitywatch_container_image }}
+      {{ activitywatch_base_path }}/image
+  when: activitywatch_image_inspect.rc != 0 or activitywatch_image_sources.changed
+  changed_when: true
+  notify: activitywatch-restart
+
+- name: Ensure activitywatch environment file is present
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/env.j2"
+    dest: "{{ activitywatch_base_path }}/env"
+    mode: "0600"
+    owner: "{{ activitywatch_uid }}"
+    group: "{{ activitywatch_gid }}"
+  notify: activitywatch-restart
+
+- name: Ensure activitywatch container network exists
+  community.docker.docker_network:
+    name: "{{ activitywatch_container_network }}"
+    driver: bridge
+
+- name: Ensure activitywatch download cron job is present
+  ansible.builtin.cron:
+    name: "{{ activitywatch_identifier }}-download"
+    minute: "{{ activitywatch_rclone_cron_minute }}"
+    job: >-
+      flock -n /run/lock/{{ activitywatch_identifier }}-download.lock
+      {{ activitywatch_rclone_binary_path }} sync
+      {{ activitywatch_rclone_source | quote }} {{ activitywatch_sync_path | quote }}
+      --exclude '/{{ activitywatch_container_hostname }}/**' --quiet
+      && chown -R {{ activitywatch_uid }}:{{ activitywatch_gid }} {{ activitywatch_sync_path | quote }}
+
+- name: Ensure activitywatch systemd service is present
+  ansible.builtin.template:
+    src: "{{ role_path }}/templates/systemd/activitywatch.service.j2"
+    dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ activitywatch_identifier }}.service"
+    mode: "0644"
+  notify: activitywatch-restart

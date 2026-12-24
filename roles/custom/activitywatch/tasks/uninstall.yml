@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Check existence of activitywatch systemd service
+  ansible.builtin.stat:
+    path: "{{ devture_systemd_docker_base_systemd_path }}/{{ activitywatch_identifier }}.service"
+  register: activitywatch_service_stat
+
+- name: Uninstall activitywatch
+  when: activitywatch_service_stat.stat.exists | bool
+  block:
+    - name: Ensure activitywatch download cron job does not exist
+      ansible.builtin.cron:
+        name: "{{ activitywatch_identifier }}-download"
+        state: absent
+
+    - name: Ensure activitywatch systemd service is stopped
+      ansible.builtin.service:
+        name: "{{ activitywatch_identifier }}"
+        state: stopped
+        enabled: false
+        daemon_reload: true
+
+    - name: Ensure activitywatch systemd service does not exist
+      ansible.builtin.file:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ activitywatch_identifier }}.service"
+        state: absent
+
+    - name: Ensure activitywatch path does not exist
+      ansible.builtin.file:
+        path: "{{ activitywatch_base_path }}"
+        state: absent

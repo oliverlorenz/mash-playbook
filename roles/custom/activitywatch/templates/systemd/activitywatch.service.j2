@@ -1,0 +1,51 @@
+{#
+SPDX-FileCopyrightText: 2026 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+#}
+[Unit]
+Description=ActivityWatch server ({{ activitywatch_identifier }})
+{% for service in activitywatch_systemd_required_services_list %}
+Requires={{ service }}
+After={{ service }}
+{% endfor %}
+DefaultDependencies=no
+
+[Service]
+Type=simple
+Environment="HOME={{ devture_systemd_docker_base_systemd_unit_home_path }}"
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop -t {{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ activitywatch_identifier }} 2>/dev/null || true'
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} rm {{ activitywatch_identifier }} 2>/dev/null || true'
+
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} create \
+      --rm \
+      --name={{ activitywatch_identifier }} \
+      --hostname={{ activitywatch_container_hostname }} \
+      --log-driver=none \
+      --user={{ activitywatch_uid }}:{{ activitywatch_gid }} \
+      --cap-drop=ALL \
+      --read-only \
+      --tmpfs=/tmp:rw,noexec,nosuid,size=64m \
+      --network={{ activitywatch_container_network }} \
+      --env-file={{ activitywatch_base_path }}/env \
+      --mount type=bind,src={{ activitywatch_data_path }},dst=/data \
+      --mount type=bind,src={{ activitywatch_sync_path }},dst=/sync \
+      {% for label in activitywatch_container_labels_additional_labels_custom %}
+      --label={{ label | quote }} \
+      {% endfor %}
+      {{ activitywatch_container_image }}
+
+{% for network in activitywatch_container_additional_networks %}
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} network connect {{ network }} {{ activitywatch_identifier }}
+{% endfor %}
+
+ExecStart={{ devture_systemd_docker_base_host_command_docker }} start --attach {{ activitywatch_identifier }}
+
+ExecStop=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop -t {{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ activitywatch_identifier }} 2>/dev/null || true'
+
+Restart=always
+RestartSec=15
+SyslogIdentifier={{ activitywatch_identifier }}
+
+[Install]
+WantedBy=multi-user.target
