@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+
+# Custom role of this fork: roles/custom/activitywatch
+activation_prefix: activitywatch_
+description: Central, read-mostly ActivityWatch server fed by aw-sync files from Nextcloud (custom)
+
+setup:
+  entry:
+    - role: custom/activitywatch
+
+inject:
+  systemd_service_manager:
+    services:
+      - name: "{{ activitywatch_identifier }}.service"
+        priority: 2000
+        restart_necessary: true
+        groups: [mash, activitywatch]
+        when: "{{ activitywatch_enabled }}"

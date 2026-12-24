@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Perform activitywatch installation tasks
+  when: activitywatch_enabled | bool
+  tags:
+    - setup-all
+    - setup-activitywatch
+    - install-all
+    - install-activitywatch
+  block:
+    - name: Validate activitywatch configuration
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - name: Install activitywatch
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform activitywatch uninstallation tasks
+  when: not activitywatch_enabled | bool
+  tags:
+    - setup-all
+    - setup-activitywatch
+  block:
+    - name: Uninstall activitywatch
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"

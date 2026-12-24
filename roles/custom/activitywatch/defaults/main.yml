@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# A central ActivityWatch server which records nothing itself. A cron job downloads the
+# aw-sync folder from Nextcloud (one way), and the container imports it with `aw-sync sync`.
+
+activitywatch_enabled: true
+
+activitywatch_identifier: activitywatch
+activitywatch_base_path: "/{{ activitywatch_identifier }}"
+activitywatch_data_path: "{{ activitywatch_base_path }}/data"
+activitywatch_sync_path: "{{ activitywatch_base_path }}/sync"
+
+activitywatch_uid: ''
+activitywatch_gid: ''
+
+activitywatch_version: "0.14.4"
+activitywatch_release_url: "https://github.com/ActivityWatch/activitywatch/releases/download/v{{ activitywatch_version }}/activitywatch-v{{ activitywatch_version }}-linux-x86_64.zip"
+# Has to be updated together with the version.
+activitywatch_release_sha256: "e4cf1090319ce8391f4e2e74912e6fa79daafc3b00e35de6ef0147a064e6ca80"
+
+activitywatch_container_image: "localhost/activitywatch:{{ activitywatch_version }}"
+activitywatch_container_http_port: 5600
+
+# Name of this server in the sync folder. Its own export is excluded from the download.
+activitywatch_container_hostname: activitywatch-server
+
+# Required. Clients need it as `Authorization: Bearer <key>`; let the reverse proxy add it.
+activitywatch_api_key: ''
+
+# URLs under which browsers open the web UI, e.g. "https://activitywatch.example.com".
+activitywatch_cors_origins: []
+
+activitywatch_sync_interval_seconds: 300
+
+# Required. rclone source of the aw-sync folder, e.g. "my-remote:/documents/ActivityWatchSync".
+# The remote is configured in root's rclone.conf, outside of this playbook.
+activitywatch_rclone_source: ''
+activitywatch_rclone_binary_path: /usr/bin/rclone
+activitywatch_rclone_cron_minute: "*/5"
+
+activitywatch_container_network: "{{ activitywatch_identifier }}"
+activitywatch_container_additional_networks: "{{ activitywatch_container_additional_networks_auto + activitywatch_container_additional_networks_custom }}"
+activitywatch_container_additional_networks_auto: []
+activitywatch_container_additional_networks_custom: []
+
+activitywatch_container_labels_additional_labels_custom: []
+
+activitywatch_systemd_required_services_list: "{{ activitywatch_systemd_required_services_list_default + activitywatch_systemd_required_services_list_auto + activitywatch_systemd_required_services_list_custom }}"
+activitywatch_systemd_required_services_list_default: []
+activitywatch_systemd_required_services_list_auto: []
+activitywatch_systemd_required_services_list_custom: []
