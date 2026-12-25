@@ -12,7 +12,7 @@ activitywatch_server_enabled: true
 activitywatch_server_identifier: activitywatch-server
 activitywatch_server_base_path: "/{{ activitywatch_server_identifier }}"
 
-activitywatch_server_version: "1.0.0"
+activitywatch_server_version: "1.1.0"
 activitywatch_server_container_image: "ghcr.io/oliverlorenz/activitywatch-server:{{ activitywatch_server_version }}"
 
 # The hostname at which the server is served.
