@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# Project source code URL: https://github.com/oliverlorenz/activitywatch-server
+# MCP server and REST API in front of an ActivityWatch server. It stores nothing: the
+# ActivityWatch URL and API key are entered on the consent page and travel in the token.
+
+activitywatch_server_enabled: true
+
+activitywatch_server_identifier: activitywatch-server
+activitywatch_server_base_path: "/{{ activitywatch_server_identifier }}"
+
+activitywatch_server_version: "1.0.0"
+activitywatch_server_container_image: "ghcr.io/oliverlorenz/activitywatch-server:{{ activitywatch_server_version }}"
+
+# The hostname at which the server is served.
+activitywatch_server_hostname: ""
+# Either `/` or a path without trailing slash. Changing it invalidates all issued tokens.
+activitywatch_server_path_prefix: /
+
+# Required. Source of the token encryption key.
+activitywatch_server_environment_jwt_secret: ""
+# Required, at least 16 characters. The access password of the consent page.
+activitywatch_server_environment_token_master_secret: ""
+# Number of reverse proxies in front of the server (for rate limiting by client address).
+activitywatch_server_environment_trust_proxy: 1
+
+activitywatch_server_container_http_port: 3000
+
+activitywatch_server_container_network: "{{ activitywatch_server_identifier }}"
+activitywatch_server_container_additional_networks: "{{ activitywatch_server_container_additional_networks_auto + activitywatch_server_container_additional_networks_custom }}"
+activitywatch_server_container_additional_networks_auto: []
+activitywatch_server_container_additional_networks_custom: []
+
+activitywatch_server_container_labels_traefik_enabled: true
+activitywatch_server_container_labels_traefik_docker_network: "{{ activitywatch_server_container_network }}"
+# With a path prefix, the OAuth discovery documents live at the host root and are routed too.
+activitywatch_server_container_labels_traefik_rule: >-
+  Host(`{{ activitywatch_server_hostname }}`){% if activitywatch_server_path_prefix != '/' %}
+  && (Path(`{{ activitywatch_server_path_prefix }}`)
+  || PathPrefix(`{{ activitywatch_server_path_prefix }}/`)
+  || Path(`/.well-known/oauth-protected-resource{{ activitywatch_server_path_prefix }}/mcp`)
+  || Path(`/.well-known/oauth-authorization-server{{ activitywatch_server_path_prefix }}`)){% endif %}
+activitywatch_server_container_labels_traefik_entrypoints: web-secure
+activitywatch_server_container_labels_traefik_tls_certResolver: default  # noqa var-naming
+
+activitywatch_server_systemd_required_services_list: "{{ activitywatch_server_systemd_required_services_list_default + activitywatch_server_systemd_required_services_list_auto + activitywatch_server_systemd_required_services_list_custom }}"
+activitywatch_server_systemd_required_services_list_default: []
+activitywatch_server_systemd_required_services_list_auto: []
+activitywatch_server_systemd_required_services_list_custom: []

@@ -1,0 +1,47 @@
+{#
+SPDX-FileCopyrightText: 2026 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+#}
+[Unit]
+Description=ActivityWatch MCP server ({{ activitywatch_server_identifier }})
+{% for service in activitywatch_server_systemd_required_services_list %}
+Requires={{ service }}
+After={{ service }}
+{% endfor %}
+DefaultDependencies=no
+
+[Service]
+Type=simple
+Environment="HOME={{ devture_systemd_docker_base_systemd_unit_home_path }}"
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop -t {{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ activitywatch_server_identifier }} 2>/dev/null || true'
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} rm {{ activitywatch_server_identifier }} 2>/dev/null || true'
+
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} create \
+      --rm \
+      --name={{ activitywatch_server_identifier }} \
+      --log-driver=none \
+      --cap-drop=ALL \
+      --security-opt=no-new-privileges \
+      --read-only \
+      --pids-limit=100 \
+      --memory=256m \
+      --network={{ activitywatch_server_container_network }} \
+      --env-file={{ activitywatch_server_base_path }}/env \
+      --label-file={{ activitywatch_server_base_path }}/labels \
+      {{ activitywatch_server_container_image }}
+
+{% for network in activitywatch_server_container_additional_networks %}
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} network connect {{ network }} {{ activitywatch_server_identifier }}
+{% endfor %}
+
+ExecStart={{ devture_systemd_docker_base_host_command_docker }} start --attach {{ activitywatch_server_identifier }}
+
+ExecStop=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop -t {{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ activitywatch_server_identifier }} 2>/dev/null || true'
+
+Restart=always
+RestartSec=30
+SyslogIdentifier={{ activitywatch_server_identifier }}
+
+[Install]
+WantedBy=multi-user.target
