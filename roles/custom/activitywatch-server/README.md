@@ -20,6 +20,13 @@ activitywatch_server_path_prefix: /activitywatch
 activitywatch_server_environment_token_master_secret: ""
 ```
 
-The MCP endpoint is then `https://mcp.example.com/activitywatch/mcp`. When connecting a client, the
-consent page asks for the access password above and for the URL and API key of the ActivityWatch
-server, which has to be reachable from the container.
+The MCP endpoint is then `https://mcp.example.com/activitywatch/mcp`. Set the ActivityWatch
+servers clients may choose from; they have to be reachable from the container:
+
+```yaml
+activitywatch_server_environment_allowed_targets:
+  - http://activitywatch.example.internal:5600
+```
+
+The consent page then asks for one of these servers and its API key. Without this list it asks
+for the access password, any URL and the API key.

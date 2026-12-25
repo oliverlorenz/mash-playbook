@@ -12,7 +12,7 @@ activitywatch_server_enabled: true
 activitywatch_server_identifier: activitywatch-server
 activitywatch_server_base_path: "/{{ activitywatch_server_identifier }}"
 
-activitywatch_server_version: "1.1.0"
+activitywatch_server_version: "1.2.0"
 activitywatch_server_container_image: "ghcr.io/oliverlorenz/activitywatch-server:{{ activitywatch_server_version }}"
 
 # The hostname at which the server is served.
@@ -22,7 +22,11 @@ activitywatch_server_path_prefix: /
 
 # Required. Source of the token encryption key.
 activitywatch_server_environment_jwt_secret: ""
-# Required, at least 16 characters. The access password of the consent page.
+# The only ActivityWatch servers clients may connect to. If set, the consent page offers them
+# as a choice and asks for no access password: the API key of the chosen server is checked.
+activitywatch_server_environment_allowed_targets: []
+# Required, at least 16 characters. Issues tokens via `POST /api/v1/token`, and is the access
+# password of the consent page as long as no allowed targets are set.
 activitywatch_server_environment_token_master_secret: ""
 # Number of reverse proxies in front of the server (for rate limiting by client address).
 activitywatch_server_environment_trust_proxy: 1
