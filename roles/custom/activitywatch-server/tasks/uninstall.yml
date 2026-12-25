@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Oliver Lorenz
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Check existence of activitywatch-server systemd service
+  ansible.builtin.stat:
+    path: "{{ devture_systemd_docker_base_systemd_path }}/{{ activitywatch_server_identifier }}.service"
+  register: activitywatch_server_service_stat
+
+- name: Uninstall activitywatch-server
+  when: activitywatch_server_service_stat.stat.exists | bool
+  block:
+    - name: Ensure activitywatch-server systemd service is stopped
+      ansible.builtin.service:
+        name: "{{ activitywatch_server_identifier }}"
+        state: stopped
+        enabled: false
+        daemon_reload: true
+
+    - name: Ensure activitywatch-server systemd service does not exist
+      ansible.builtin.file:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ activitywatch_server_identifier }}.service"
+        state: absent
+
+    - name: Ensure activitywatch-server path does not exist
+      ansible.builtin.file:
+        path: "{{ activitywatch_server_base_path }}"
+        state: absent

@@ -1,0 +1,17 @@
+{#
+SPDX-FileCopyrightText: 2026 Oliver Lorenz
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+#}
+{% if activitywatch_server_container_labels_traefik_enabled %}
+traefik.enable=true
+{% if activitywatch_server_container_labels_traefik_docker_network %}
+traefik.docker.network={{ activitywatch_server_container_labels_traefik_docker_network }}
+{% endif %}
+traefik.http.routers.{{ activitywatch_server_identifier }}.rule={{ activitywatch_server_container_labels_traefik_rule }}
+traefik.http.routers.{{ activitywatch_server_identifier }}.service={{ activitywatch_server_identifier }}
+traefik.http.routers.{{ activitywatch_server_identifier }}.entrypoints={{ activitywatch_server_container_labels_traefik_entrypoints }}
+traefik.http.routers.{{ activitywatch_server_identifier }}.tls=true
+traefik.http.routers.{{ activitywatch_server_identifier }}.tls.certResolver={{ activitywatch_server_container_labels_traefik_tls_certResolver }}
+traefik.http.services.{{ activitywatch_server_identifier }}.loadbalancer.server.port={{ activitywatch_server_container_http_port }}
+{% endif %}

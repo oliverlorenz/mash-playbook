@@ -30,7 +30,6 @@ on:
           # END GENERATED: groups
           # BEGIN GENERATED: hosts
           - homeserver.oliverlorenz.com
-          - mash.mitsinnen.me
           - mash.oliverlorenz.com
           # END GENERATED: hosts
         default: mash_servers
@@ -40,6 +39,8 @@ on:
         type: choice
         options:
           # BEGIN GENERATED: services
+          - activitywatch
+          - activitywatch-server
           - app-dooropener
           - audiobookshelf
           - auxiliary
